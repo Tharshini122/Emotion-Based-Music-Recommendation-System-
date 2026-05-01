@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Emotion Based Music Recommender</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="main-container">
+        <!-- Webcam Section -->
+        <div class="webcam-section">
+            <h1>🎵 Emotion Based Music Recommender</h1>
+            
+            <div class="webcam-container">
+                <video id="webcam" autoplay muted playsinline></video>
+                <canvas id="canvas" style="display: none;"></canvas>
+                <div class="emotion-display" id="emotionDisplay">
+                    <p>Initializing Camera...</p>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="startBtn" onclick="startWebcam()" class="btn btn-primary">Start Camera</button>
+                <button id="stopBtn" onclick="stopWebcam()" class="btn btn-secondary" disabled>Stop Camera</button>
+                <button id="detectBtn" onclick="detectEmotion()" class="btn btn-accent" disabled>Detect Emotion</button>
+            </div>
+
+            <!-- Manual Selection -->
+            <div class="manual-selection">
+                <h3>Or Select Manually</h3>
+                <div class="form-row">
+                    <div>
+                        <label>Emotion:</label>
+                        <select id="emotionSelect">
+                            <option value="neutral">Neutral</option>
+                            <option value="happy">Happy</option>
+                            <option value="sad">Sad</option>
+                            <option value="angry">Angry</option>
+                            <option value="fear">Fear</option>
+                            <option value="disgust">Disgust</option>
+                            <option value="surprise">Surprise</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Language:</label>
+                        <select id="languageSelect">
+                            <option value="english">English</option>
+                            <option value="tamil">Tamil</option>
+                            <option value="hindi">Hindi</option>
+                            <option value="telugu">Telugu</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="getRecommendations()" class="btn btn-primary btn-full">Get Music Recommendations</button>
+            </div>
+        </div>
+
+        <!-- Music Recommendation Section -->
+        <div class="music-section" id="musicSection" style="display: none;">
+            <h2>🎶 Music Recommendations for <span id="detectedEmotionText"></span></h2>
+
+            <!-- Tracks List -->
+            <div class="tracks-container" id="tracksContainer">
+                <p>Loading tracks...</p>
+            </div>
+
+            <!-- Spotify Player -->
+            <div class="player-container">
+                <iframe id="spotifyPlayer" src="https://open.spotify.com/embed/playlist/37i9dQZF1DXaXB8fQg7xp7" width="100%" height="380" frameborder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let video;
+        let canvas;
+        let emotionInterval;
+        let currentEmotion = 'neutral';
+        let isDetecting = false;
+
+        function startWebcam() {
+            video = document.getElementById('webcam');
+            canvas = document.getElementById('canvas');
+
+            navigator.mediaDevices.getUserMedia({
+                video: { 
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    facingMode: 'user'
+                }
+            })
+            .then(stream => {
+                video.srcObject = stream;
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('detectBtn').disabled = false;
+                document.getElementById('emotionDisplay').innerHTML = '<p>✅ Camera Ready - Detecting emotion...</p>';
+                
+                // Wait for video to load then start detecting
+                video.onloadedmetadata = () => {
+                    console.log("Camera loaded, starting emotion detection");
+                    // Auto-detect every 3 seconds
+                    emotionInterval = setInterval(autoDetectEmotion, 3000);
+                    // Detect once immediately
+                    setTimeout(autoDetectEmotion, 500);
+                };
+            })
+            .catch(err => {
+                alert('Camera access denied: ' + err.message);
+                document.getElementById('emotionDisplay').innerHTML = '<p>❌ Camera access denied</p>';
+                console.error("Camera error:", err);
+            });
+        }
+
+        function stopWebcam() {
+            if (video && video.srcObject) {
+                const stream = video.srcObject;
+                const tracks = stream.getTracks();
+                tracks.forEach(track => track.stop());
+            }
+            
+            clearInterval(emotionInterval);
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('detectBtn').disabled = true;
+            document.getElementById('emotionDisplay').innerHTML = '<p>Camera stopped</p>';
+        }
+
+        function captureFrame() {
+            canvas = document.getElementById('canvas');
+            
+            if (!video || !canvas) {
+                console.error("Video or canvas element not found");
+                return null;
+            }
+            
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas dimensions to match video
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            if (canvas.width === 0 || canvas.height === 0) {
+                console.error("Video not ready yet");
+                return null;
+            }
+            
+            // Draw video frame to canvas
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Convert to JPEG base64
+            const imageData = canvas.toDataURL('image/jpeg', 0.8);
+            console.log("Frame captured, size:", imageData.length);
+            return imageData;
+        }
+
+        function autoDetectEmotion() {
+            if (isDetecting) return;
+            
+            const imageData = captureFrame();
+            if (!imageData) {
+                console.warn("Failed to capture frame");
+                return;
+            }
+
+            isDetecting = true;
+            
+            fetch('/detect_webcam', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ image: imageData })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log("Detection result:", data);
+                if (data.emotion) {
+                    currentEmotion = data.emotion;
+                    document.getElementById('emotionSelect').value = data.emotion;
+                    updateEmotionDisplay(data.emotion);
+                } else if (data.error) {
+                    console.error("Server error:", data.error);
+                }
+            })
+            .catch(err => {
+                console.error('Detection error:', err);
+                document.getElementById('emotionDisplay').innerHTML = '<p>⚠️ Detection failed: ' + err.message + '</p>';
+            })
+            .finally(() => {
+                isDetecting = false;
+            });
+        }
+
+        function detectEmotion() {
+            if (isDetecting) {
+                alert("Detection in progress, please wait...");
+                return;
+            }
+            
+            const imageData = captureFrame();
+            if (!imageData) {
+                alert("Failed to capture webcam frame");
+                return;
+            }
+
+            isDetecting = true;
+            document.getElementById('emotionDisplay').innerHTML = '<p>🔍 Analyzing emotion...</p>';
+
+            fetch('/detect_webcam', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ image: imageData })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log("Detection result:", data);
+                if (data.emotion) {
+                    currentEmotion = data.emotion;
+                    document.getElementById('emotionSelect').value = data.emotion;
+                    updateEmotionDisplay(data.emotion);
+                    getRecommendations();
+                } else if (data.error) {
+                    console.error("Server error:", data.error);
+                    document.getElementById('emotionDisplay').innerHTML = '<p>❌ Error: ' + data.error + '</p>';
+                }
+            })
+            .catch(err => {
+                console.error('Detection error:', err);
+                document.getElementById('emotionDisplay').innerHTML = '<p>❌ Detection failed: ' + err.message + '</p>';
+            })
+            .finally(() => {
+                isDetecting = false;
+            });
+        }
+
+        function updateEmotionDisplay(emotion) {
+            const emoji = {
+                'happy': '😊',
+                'sad': '😢',
+                'angry': '😠',
+                'neutral': '😐',
+                'fear': '😨',
+                'disgust': '🤢',
+                'surprise': '😲'
+            };
+
+            document.getElementById('emotionDisplay').innerHTML = `
+                <div class="emotion-badge">
+                    <p class="emoji">${emoji[emotion] || '😐'}</p>
+                    <p class="text">${emotion.toUpperCase()}</p>
+                </div>
+            `;
+        }
+
+        function getRecommendations() {
+            const emotion = document.getElementById('emotionSelect').value;
+            const language = document.getElementById('languageSelect').value;
+
+            console.log("Fetching recommendations for:", emotion, language);
+            
+            // Show loading state
+            const tracksContainer = document.getElementById('tracksContainer');
+            tracksContainer.innerHTML = '<p>⏳ Loading recommendations...</p>';
+            document.getElementById('musicSection').style.display = 'block';
+            document.getElementById('musicSection').scrollIntoView({ behavior: 'smooth' });
+
+            fetch('/get_recommendations', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    emotion: emotion,
+                    language: language
+                })
+            })
+            .then(response => {
+                console.log("Response status:", response.status);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log("Full recommendations data:", data);
+                displayRecommendations(data);
+            })
+            .catch(err => {
+                console.error('Recommendation error:', err);
+                tracksContainer.innerHTML = '<p>❌ Error fetching recommendations: ' + err.message + '<br/>Check browser console for details.</p>';
+            });
+        }
+
+        function displayRecommendations(data) {
+            document.getElementById('detectedEmotionText').textContent = data.emotion.toUpperCase();
+            document.getElementById('musicSection').style.display = 'block';
+
+            const tracksContainer = document.getElementById('tracksContainer');
+            
+            if (data.tracks && data.tracks.length > 0) {
+                let html = '<h3>🎵 Recommended Tracks:</h3>';
+                data.tracks.forEach((track, index) => {
+                    html += `
+                        <div class="track-card">
+                            <div class="track-image">
+                                <img src="${track.image || 'https://via.placeholder.com/100'}" alt="${track.name}" onerror="this.src='https://via.placeholder.com/100'">
+                            </div>
+                            <div class="track-info">
+                                <h4>${index + 1}. ${track.name}</h4>
+                                <p>${track.artist}</p>
+                                <a href="${track.url}" target="_blank" class="spotify-link">🎵 Play on Spotify</a>
+                            </div>
+                        </div>
+                    `;
+                });
+                tracksContainer.innerHTML = html;
+            } else if (data.playlist) {
+                tracksContainer.innerHTML = `
+                    <div class="playlist-card">
+                        <h3>${data.playlist.name}</h3>
+                        <img src="${data.playlist.image}" alt="${data.playlist.name}">
+                        <a href="${data.playlist.url}" target="_blank" class="spotify-link">🎵 Open Playlist</a>
+                    </div>
+                `;
+            } else if (!data.success) {
+                tracksContainer.innerHTML = `<p>❌ ${data.message || 'Failed to fetch recommendations.'}</p>`;
+            } else {
+                tracksContainer.innerHTML = '<p>⚠️ No music recommendations found. Try a different emotion or language.</p>';
+            }
+
+            // Scroll to music section
+            setTimeout(() => {
+                document.getElementById('musicSection').scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            console.log("Page loaded, initializing UI");
+            updateEmotionDisplay('neutral');
+        });
+    </script>
+</body>
+</html>

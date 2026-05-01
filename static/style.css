@@ -1,0 +1,345 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: linear-gradient(135deg, #1DB954, #191414);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: white;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.main-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 2.5em;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+h2 {
+    text-align: center;
+    margin: 30px 0 20px;
+    font-size: 1.8em;
+}
+
+h3 {
+    margin-bottom: 15px;
+    font-size: 1.3em;
+}
+
+/* Webcam Section */
+.webcam-section {
+    background: rgba(0, 0, 0, 0.7);
+    padding: 30px;
+    border-radius: 15px;
+    margin-bottom: 30px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.webcam-container {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto 20px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #000;
+    aspect-ratio: 4 / 3;
+}
+
+#webcam {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.emotion-display {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 10;
+}
+
+.emotion-badge {
+    background: rgba(29, 185, 84, 0.9);
+    padding: 20px 40px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.emotion-badge .emoji {
+    font-size: 3em;
+    margin-bottom: 10px;
+}
+
+.emotion-badge .text {
+    font-size: 1.5em;
+    font-weight: bold;
+}
+
+/* Controls */
+.controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.btn {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: #1DB954;
+    color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: #1ed760;
+}
+
+.btn-secondary {
+    background: #666;
+    color: white;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: #888;
+}
+
+.btn-accent {
+    background: #ff6b6b;
+    color: white;
+}
+
+.btn-accent:hover:not(:disabled) {
+    background: #ff8080;
+}
+
+.btn-full {
+    grid-column: 1 / -1;
+}
+
+/* Manual Selection */
+.manual-selection {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 20px;
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.form-row > div {
+    display: flex;
+    flex-direction: column;
+}
+
+label {
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+select {
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    background: white;
+    color: #333;
+    font-size: 1em;
+    cursor: pointer;
+}
+
+select:focus {
+    outline: 2px solid #1DB954;
+}
+
+/* Music Section */
+.music-section {
+    background: rgba(0, 0, 0, 0.7);
+    padding: 30px;
+    border-radius: 15px;
+    animation: slideIn 0.5s ease;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Tracks Container */
+.tracks-container {
+    margin-bottom: 30px;
+    animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.track-card {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 20px;
+    background: rgba(29, 185, 84, 0.1);
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    border-left: 4px solid #1DB954;
+    transition: all 0.3s ease;
+}
+
+.track-card:hover {
+    background: rgba(29, 185, 84, 0.2);
+    transform: translateX(5px);
+}
+
+.track-image {
+    width: 120px;
+    height: 120px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #000;
+}
+
+.track-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.track-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.track-info h4 {
+    margin: 0;
+    color: #1DB954;
+}
+
+.track-info p {
+    margin: 5px 0;
+    opacity: 0.8;
+}
+
+.spotify-link {
+    display: inline-block;
+    width: fit-content;
+    margin-top: 10px;
+    padding: 8px 15px;
+    background: #1DB954;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    transition: all 0.3s ease;
+}
+
+.spotify-link:hover {
+    background: #1ed760;
+    transform: scale(1.05);
+}
+
+/* Playlist Card */
+.playlist-card {
+    background: rgba(29, 185, 84, 0.2);
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.playlist-card img {
+    max-width: 200px;
+    border-radius: 8px;
+    margin: 15px 0;
+}
+
+/* Player Container */
+.player-container {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 20px;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+
+.player-container iframe {
+    border-radius: 8px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    h1 {
+        font-size: 1.8em;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .track-card {
+        grid-template-columns: 100px 1fr;
+    }
+
+    .track-image {
+        width: 100px;
+        height: 100px;
+    }
+
+    .webcam-section,
+    .music-section {
+        padding: 20px;
+    }
+
+    .controls {
+        grid-template-columns: 1fr;
+    }
+
+    .btn-full {
+        grid-column: 1;
+    }
+}

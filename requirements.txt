@@ -1,0 +1,11 @@
+flask
+spotipy
+python-dotenv
+numpy
+opencv-python
+deepface
+tensorflow
+opencv-python
+deepface
+numpy
+Pillow
